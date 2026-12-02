@@ -157,6 +157,23 @@ the wall for the day — wait, or move the sending domain to a real ESP.
 
 ---
 
+## Testing without Gmail
+
+Want to see the full pipeline before you touch your Google account? Point the
+app at a local mail catcher such as [Mailpit](https://github.com/axllent/mailpit)
+(`docker run -p 1025:1025 -p 8025:8025 axllent/mailpit`) instead of Gmail:
+
+```bash
+GMAIL_USER=ari@example.com      # any address — it only fills From:
+SMTP_HOST=127.0.0.1
+SMTP_PORT=1025
+SMTP_SECURE=false
+```
+
+Sends then land in Mailpit's UI at `http://localhost:8025`, with the real pixel
+and wrapped links in them, so opens and clicks track exactly as they will in
+production. Leave `SMTP_*` unset to use Gmail.
+
 ## Data, backups, reset
 
 Everything lives in one SQLite file: `data/mailtracker.db` (WAL mode).

@@ -47,7 +47,6 @@ export function getTransport(): Transporter {
     secure: c.secure,
     // A local sink with no auth config should still work.
     auth: c.pass ? { user: c.user, pass: c.pass } : undefined,
-    tls: { minVersion: "TLSv1_2" },
   });
   cachedKey = key;
   return cached;

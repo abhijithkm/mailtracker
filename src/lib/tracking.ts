@@ -138,22 +138,57 @@ export function htmlToText(html: string): string {
  */
 export function classifyUserAgent(ua: string | null): "human" | "bot" | "proxy" {
   if (!ua) return "bot";
-  const s = ua.toLowerCase();
+  // Normalise separators first: Gmail's proxy shows up both as
+  // "[GoogleImageProxy]" and "[Google Image Proxy]", and Apple relays are
+  // written as "Apple-Mail" / "Apple Mail" depending on client version.
+  const flat = ua.toLowerCase().replace(/[\s_.-]+/g, "");
   const proxyMarkers = [
     "googleimageproxy",
+    "googleusercontent.com/proxy",
     "ggpht.com",
     "yahoomailproxy",
-    "apple mail privacy",
+    "aolmailproxy",
+    "microsoftimagereader",
+    "bingpreview",
+    "applenews",
+    "mailchimp",
+    "sendgrid",
+    "imageproxy",
+  ];
+  if (proxyMarkers.some((m) => flat.includes(m))) return "proxy";
+  // Security scanners and link prefetchers open everything, always, in
+  // seconds — they must never count as an open.
+  const botMarkers = [
+    "bot",
+    "crawler",
+    "spider",
+    "preview",
+    "curl",
+    "wget",
+    "pythonrequests",
+    "headless",
+    "phantomjs",
+    "symantec",
     "proofpoint",
     "mimecast",
     "barracuda",
-    "symantec",
-    "mailchimp",
-    "sendgrid",
+    "fireeye",
+    "messagelabs",
+    "fortinet",
+    "sophos",
+    "trendmicro",
+    "sucuri",
+    "googlefetch",
+    "casanet",
+    "urlretriever",
+    "urlscan",
+    "slackbot",
+    "discordbot",
+    "telegrambot",
+    "whatsapp",
+    "microsoftbitdev",
   ];
-  if (proxyMarkers.some((m) => s.includes(m))) return "proxy";
-  const botMarkers = ["bot", "crawler", "spider", "preview", "curl", "wget", "python-requests", "headless"];
-  if (botMarkers.some((m) => s.includes(m))) return "bot";
+  if (botMarkers.some((m) => flat.includes(m))) return "bot";
   return "human";
 }
 
