@@ -30,6 +30,9 @@ function Copy({ value }: { value: string }) {
 
 export default function SettingsPage() {
   const [s, setS] = useState<Settings | null>(null);
+  const [check, setCheck] = useState<{ running: boolean; ok?: boolean; error?: string }>({
+    running: false,
+  });
 
   useEffect(() => {
     fetch("/api/settings").then((r) => r.json()).then(setS);
@@ -66,6 +69,35 @@ PUBLIC_BASE_URL=${s.publicBaseUrl}`;
             <Row k="From name" v={s.fromName || "—"} />
             <Row k="Tracking base URL" v={s.publicBaseUrl} mono />
           </dl>
+          <button
+            className="btn-ghost w-full text-xs"
+            disabled={check.running}
+            onClick={async () => {
+              setCheck({ running: true });
+              try {
+                const res = await fetch("/api/settings", { method: "POST" });
+                const data = await res.json();
+                setCheck({ running: false, ok: res.ok, error: data.error });
+              } catch (e) {
+                setCheck({ running: false, ok: false, error: String(e) });
+              }
+            }}
+          >
+            {check.running ? "Testing login…" : "Test Gmail connection"}
+          </button>
+
+          {check.running === false && check.ok !== undefined && (
+            <p
+              className={`rounded-lg px-3 py-2 text-[11.5px] leading-relaxed ${
+                check.ok ? "bg-mint-400/10 text-mint-400" : "bg-rose-400/10 text-rose-400"
+              }`}
+            >
+              {check.ok
+                ? "Login accepted — Gmail is reachable and ready to send."
+                : check.error || "Could not connect."}
+            </p>
+          )}
+
           {!s.mailerConfigured && (
             <p className="rounded-lg bg-amber-400/10 px-3 py-2 text-[11.5px] leading-relaxed text-amber-200">
               Add <code>GMAIL_USER</code> and <code>GMAIL_APP_PASSWORD</code> to{" "}

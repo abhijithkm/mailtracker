@@ -25,3 +25,13 @@ export async function GET(req: Request) {
     counts,
   });
 }
+
+/**
+ * POST /api/settings — SMTP handshake + login only (verify()), no delivery.
+ * Lets you confirm an app password works before spending a real send.
+ */
+export async function POST() {
+  const { checkMailer } = await import("@/lib/mailer");
+  const result = await checkMailer();
+  return Response.json(result, { status: result.ok ? 200 : 409 });
+}

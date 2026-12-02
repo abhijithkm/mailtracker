@@ -35,15 +35,19 @@ export async function POST(req: Request) {
     | undefined;
   if (!campaign) return Response.json({ error: "Campaign not found" }, { status: 404 });
 
-  // Prefer the real contact so the test shows up next to their live stats;
-  // otherwise use a throwaway row that we delete right after sending.
+  // The token in the pixel/links is a FK-backed row per (campaign, recipient),
+  // so the address has to exist as a contact for the test's opens to land
+  // anywhere. Reuse the real contact when we can; otherwise add a clearly
+  // labelled one (deleting it would cascade away the send row and its events).
   const existing = db
     .prepare("SELECT id, email, name FROM recipients WHERE email = ?")
     .get(testEmail) as { id: number; email: string; name: string } | undefined;
   const recipient =
     existing ??
     (db
-      .prepare("INSERT INTO recipients (email, name) VALUES (?, 'Test send') RETURNING id, email, name")
+      .prepare(
+        `INSERT INTO recipients (email, name) VALUES (?, 'Test send') RETURNING id, email, name`
+      )
       .get(testEmail) as { id: number; email: string; name: string });
 
   const token = newToken();
@@ -82,8 +86,12 @@ export async function POST(req: Request) {
     db.prepare(
       "UPDATE sends SET status='sent', sent_at=datetime('now'), message_id=? WHERE id=?"
     ).run(messageId, info.lastInsertRowid);
-    if (!existing) db.prepare("DELETE FROM recipients WHERE id = ?").run(recipient.id);
-    return Response.json({ ok: true, to: recipient.email });
+    return Response.json({
+      ok: true,
+      to: recipient.email,
+      createdContact: !existing,
+      sendId: Number(info.lastInsertRowid),
+    });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     db.prepare("UPDATE sends SET status='failed', error=? WHERE id=?").run(

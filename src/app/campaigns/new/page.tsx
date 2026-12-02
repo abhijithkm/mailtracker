@@ -105,7 +105,10 @@ function ComposerInner() {
       const data = await res.json();
       setMsg(
         res.ok
-          ? { ok: true, text: `Test sent to ${testTo} — open it and watch the dashboard.` }
+          ? {
+              ok: true,
+              text: `Test sent to ${testTo}. Open it on your phone — the pixel and the wrapped links report back to campaign #${savedId} live.`,
+            }
           : { ok: false, text: data.error || "Test failed" }
       );
     } finally {
